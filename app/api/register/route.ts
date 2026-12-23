@@ -16,7 +16,7 @@ const registerSchema = z.object({
     .transform((val) => val.toLowerCase()),
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters."),
+    .min(8, "Password must contain at least 8 characters."),
 });
 
 export async function POST(request: Request) {
@@ -36,15 +36,17 @@ export async function POST(request: Request) {
 
     const { name, email, password } = parsed.data;
 
-    // Check if an account already exists with this email
-    const existingUsers = await prisma.$queryRaw<Array<{ id: string }>>`
-      SELECT "id"
-      FROM "User"
-      WHERE TRIM(LOWER("email")) = TRIM(LOWER(${email}))
-      LIMIT 1
-    `;
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
+      select: { id: true },
+    });
 
-    if (existingUsers.length > 0) {
+    if (existingUser) {
       return NextResponse.json(
         {
           success: false,
@@ -56,13 +58,15 @@ export async function POST(request: Request) {
     }
 
     const hashedPassword = await hash(password.trim(), 10);
-    const userId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    const now = new Date();
 
-    await prisma.$executeRaw`
-      INSERT INTO "User" ("id", "name", "email", "password", "emailVerified", "createdAt", "updatedAt")
-      VALUES (${userId}, ${name}, ${email}, ${hashedPassword}, ${now}, ${now}, ${now})
-    `;
+    await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+        emailVerified: new Date(),
+      },
+    });
 
     return NextResponse.json({
       success: true,
@@ -70,10 +74,25 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Failed to register user:", error);
+    const errObj = error as { code?: string; message?: string };
+
+    if (errObj?.code === "P2002") {
+      return NextResponse.json(
+        {
+          success: false,
+          alreadyExists: true,
+          message: "An account with this email already exists. Please sign in instead.",
+        },
+        { status: 409 },
+      );
+    }
+
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to create account right now. Please try again.",
+        message: errObj?.code
+          ? `Unable to create account right now (${errObj.code}). Please try again.`
+          : "Unable to create account right now. Please try again.",
       },
       { status: 500 },
     );
