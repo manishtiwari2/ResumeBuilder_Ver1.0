@@ -92,7 +92,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#070708] text-white">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-55 [mask-image:radial-gradient(circle_at_center,black,transparent_88%)]">
+      <div className="hero-backdrop pointer-events-none fixed inset-0 overflow-hidden opacity-55 [mask-image:radial-gradient(circle_at_center,black,transparent_88%)]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(124,58,237,0.12),transparent_34%),radial-gradient(circle_at_85%_78%,rgba(14,165,233,0.08),transparent_28%)]" />
 
         <div className="absolute inset-0 opacity-[0.14] [background-image:linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]" />
@@ -258,7 +258,7 @@ export default function Home() {
       </div>
 
       <div className="relative z-10 mx-auto min-h-screen max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-        <header className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-white/[0.08] pb-5 md:grid-cols-[1fr_auto_1fr]">
+        <header className="hero-header grid grid-cols-[1fr_auto] items-center gap-4 border-b border-white/[0.08] pb-5 md:grid-cols-[1fr_auto_1fr]">
           <Link href="/" className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-400/[0.08]">
               <Sparkles className="h-5 w-5 text-violet-300" />
@@ -318,26 +318,39 @@ export default function Home() {
 
         <section className="grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-violet-400/15 bg-violet-400/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-violet-200">
+            <div
+              style={{ animationDelay: "90ms" }}
+              className="hero-reveal inline-flex items-center gap-2 rounded-full border border-violet-400/15 bg-violet-400/[0.06] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-violet-200"
+            >
               <Sparkles className="h-3.5 w-3.5" />
               AI Resume Builder & Analyzer
             </div>
 
-            <h1 className="mt-6 max-w-4xl text-4xl font-semibold tracking-[-0.035em] text-white sm:text-5xl lg:text-6xl">
+            <h1
+              style={{ animationDelay: "180ms" }}
+              className="hero-reveal mt-6 max-w-4xl text-4xl font-semibold tracking-[-0.035em] text-white sm:text-5xl lg:text-6xl"
+            >
               Build stronger resumes and improve ATS compatibility.
             </h1>
 
-            <p className="mt-6 max-w-2xl text-base leading-8 text-zinc-400 sm:text-lg">
+            <p
+              style={{ animationDelay: "270ms" }}
+              className="hero-reveal mt-6 max-w-2xl text-base leading-8 text-zinc-400 sm:text-lg"
+            >
               Create professional resumes, analyze existing documents, compare
               them with job descriptions, and improve content using AI—all from
               one connected workspace.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div
+              style={{ animationDelay: "360ms" }}
+              className="hero-reveal mt-8 flex flex-col gap-3 sm:flex-row"
+            >
               <Link
                 href="/builder"
-                className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-[18px] bg-white px-7 py-3.5 text-base font-semibold text-black shadow-[0_16px_40px_rgba(255,255,255,0.08)] transition duration-200 hover:-translate-y-1 hover:bg-zinc-200 hover:shadow-[0_20px_50px_rgba(255,255,255,0.12)] active:translate-y-0"
+                className="group relative inline-flex min-h-14 items-center justify-center gap-3 overflow-hidden rounded-[18px] bg-white px-7 py-3.5 text-base font-semibold text-black shadow-[0_16px_40px_rgba(255,255,255,0.08)] transition duration-200 hover:-translate-y-1 hover:bg-zinc-200 hover:shadow-[0_20px_50px_rgba(255,255,255,0.12)] active:translate-y-0"
               >
+                <span className="hero-cta-sheen pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.65),transparent)]" />
                 Build New Resume
 
                 <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
@@ -354,7 +367,10 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="rounded-[30px] border border-white/[0.08] bg-white/[0.025] p-3 shadow-[0_30px_90px_rgba(0,0,0,0.35)]">
+          <div
+            style={{ animationDelay: "220ms" }}
+            className="hero-panel rounded-[30px] border border-white/[0.08] bg-white/[0.025] p-3 shadow-[0_30px_90px_rgba(0,0,0,0.35)]"
+          >
             <div className="rounded-[24px] border border-white/[0.07] bg-[#0D0D10] p-5 sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
                 Workspace navigation
@@ -367,7 +383,7 @@ export default function Home() {
                   return (
                     <article
                       key={action.title}
-                      style={{ animationDelay: `${index * 110}ms` }}
+                      style={{ animationDelay: `${320 + index * 95}ms` }}
                       className="workspace-card group relative overflow-hidden rounded-[22px] border border-white/[0.08] bg-[linear-gradient(145deg,rgba(28,28,33,0.95),rgba(14,14,18,0.98))] p-4 shadow-[0_18px_45px_rgba(0,0,0,0.28)] transition duration-300 hover:-translate-y-1 hover:border-white/[0.16] hover:shadow-[0_24px_60px_rgba(0,0,0,0.38)]"
                     >
                       <div className="absolute inset-0 opacity-0 transition duration-500 group-hover:opacity-100">
@@ -398,7 +414,10 @@ export default function Home() {
                       </div>
 
                       <div className="relative mt-4 h-px overflow-hidden bg-white/[0.05]">
-                        <div className="workspace-card-line h-full w-1/3 bg-[linear-gradient(90deg,transparent,rgba(167,139,250,0.75),rgba(56,189,248,0.65),transparent)]" />
+                        <div
+                          style={{ animationDelay: `${index * 450}ms` }}
+                          className="workspace-card-line h-full w-1/3 bg-[linear-gradient(90deg,transparent,rgba(167,139,250,0.75),rgba(56,189,248,0.65),transparent)]"
+                        />
                       </div>
                     </article>
                   );
@@ -478,6 +497,74 @@ export default function Home() {
           }
         }
 
+        @keyframes heroBackdropIn {
+          from {
+            opacity: 0;
+            transform: scale(1.03);
+          }
+
+          to {
+            opacity: 0.55;
+            transform: scale(1);
+          }
+        }
+
+        @keyframes heroHeaderIn {
+          from {
+            opacity: 0;
+            transform: translateY(-14px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes heroRevealIn {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+            filter: blur(5px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0);
+            filter: blur(0);
+          }
+        }
+
+        @keyframes heroPanelIn {
+          from {
+            opacity: 0;
+            transform: translateY(24px) scale(0.97);
+            filter: blur(4px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+          }
+        }
+
+        @keyframes heroCtaSheen {
+          0% {
+            transform: translateX(-140%) skewX(-12deg);
+            opacity: 0;
+          }
+
+          25% {
+            opacity: 1;
+          }
+
+          100% {
+            transform: translateX(360%) skewX(-12deg);
+            opacity: 0;
+          }
+        }
+
         @keyframes workspaceCardIn {
           from {
             opacity: 0;
@@ -500,6 +587,27 @@ export default function Home() {
           }
         }
 
+        .hero-backdrop {
+          animation: heroBackdropIn 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .hero-header {
+          animation: heroHeaderIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .hero-reveal {
+          animation: heroRevealIn 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .hero-panel {
+          animation: heroPanelIn 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .hero-cta-sheen {
+          animation: heroCtaSheen 1.4s cubic-bezier(0.22, 1, 0.36, 1) 700ms 1
+            both;
+        }
+
         .workspace-card {
           animation: workspaceCardIn 520ms cubic-bezier(0.22, 1, 0.36, 1)
             both;
@@ -513,9 +621,17 @@ export default function Home() {
           [class*="animate-[resumeDrift"],
           [class*="animate-[resumeOrbit"],
           [class*="animate-[resumePulse"],
+          .hero-backdrop,
+          .hero-header,
+          .hero-reveal,
+          .hero-panel,
+          .hero-cta-sheen,
           .workspace-card,
           .workspace-card-line {
             animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+            filter: none !important;
           }
         }
       `}</style>
