@@ -76,6 +76,7 @@ export async function POST(request: Request) {
         password: hashedPassword,
         emailVerified: new Date(),
       },
+      select: { id: true },
     });
 
     return NextResponse.json({
