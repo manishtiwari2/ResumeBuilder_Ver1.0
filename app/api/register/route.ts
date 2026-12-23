@@ -34,6 +34,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!process.env.DATABASE_URL) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Database is not configured on the server (DATABASE_URL missing).",
+        },
+        { status: 500 },
+      );
+    }
+
     const { name, email, password } = parsed.data;
 
     const existingUser = await prisma.user.findFirst({
@@ -74,7 +84,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Failed to register user:", error);
-    const errObj = error as { code?: string; message?: string };
+    const errObj = error as { code?: string; name?: string; message?: string };
 
     if (errObj?.code === "P2002") {
       return NextResponse.json(
@@ -87,12 +97,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const reason = errObj?.code || errObj?.name || "UNKNOWN";
     return NextResponse.json(
       {
         success: false,
-        message: errObj?.code
-          ? `Unable to create account right now (${errObj.code}). Please try again.`
-          : "Unable to create account right now. Please try again.",
+        message: `Unable to create account right now (${reason}). Please try again.`,
       },
       { status: 500 },
     );
