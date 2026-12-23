@@ -67,25 +67,7 @@ export default function RegisterPage() {
     setAlreadyExists(false);
 
     try {
-      const res = await signIn("google", { callbackUrl: "/", redirect: false });
-      if (res?.error) {
-        if (
-          res.error === "Configuration" ||
-          res.error === "OAuthSignin" ||
-          res.error.includes("Client")
-        ) {
-          setErrors({
-            form: "Google Sign-In is missing credentials. Please add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to your .env file.",
-          });
-        } else {
-          setErrors({ form: `Google sign-in error: ${res.error}` });
-        }
-        setIsGoogleSubmitting(false);
-      } else if (res?.url) {
-        window.location.href = res.url;
-      } else {
-        await signIn("google", { callbackUrl: "/" });
-      }
+      await signIn("google", { callbackUrl: "/" });
     } catch (error) {
       console.error("Google sign in error:", error);
       setErrors({

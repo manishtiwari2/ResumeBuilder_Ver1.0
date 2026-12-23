@@ -18,17 +18,21 @@ const credentialsSchema = z.object({
 
 
 export const authOptions: NextAuthOptions = {
-  secret: process.env.NEXTAUTH_SECRET || "super-secret-resume-intelligence-jwt-key-2026",
+  secret:
+    process.env.NEXTAUTH_SECRET ||
+    process.env.AUTH_SECRET ||
+    "super-secret-resume-intelligence-jwt-key-2026",
   session: {
     strategy: "jwt",
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   providers: [
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "missing_google_client_id",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "missing_google_client_secret",
+      clientId: (process.env.GOOGLE_CLIENT_ID || "missing_google_client_id").trim(),
+      clientSecret: (process.env.GOOGLE_CLIENT_SECRET || "missing_google_client_secret").trim(),
       allowDangerousEmailAccountLinking: true,
     }),
     CredentialsProvider({

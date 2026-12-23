@@ -27,6 +27,19 @@ export default function LoginPage() {
     if (prefillEmail) {
       setEmail(prefillEmail);
     }
+    const authError = params.get("error");
+    if (authError) {
+      const errorMessages: Record<string, string> = {
+        OAuthSignin: "Could not start Google Sign-In. Check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+        OAuthCallback: "Google Sign-In failed during callback. Check Authorized redirect URI in Google Cloud Console and NEXTAUTH_URL.",
+        OAuthAccountNotLinked: "This email is already registered with a different sign-in method.",
+        Configuration: "Google Sign-In is misconfigured on the server.",
+        AccessDenied: "Access was denied during Google Sign-In.",
+      };
+      setErrors({
+        form: errorMessages[authError] || `Sign-in failed (${authError}). Please try again.`,
+      });
+    }
   }, []);
 
   const clearError = (field: keyof LoginErrors) => {
@@ -96,24 +109,10 @@ export default function LoginPage() {
     setIsGoogleSubmitting(true);
     setErrors({});
     try {
-      const res = await signIn("google", { callbackUrl: "/", redirect: false });
-      if (res?.error) {
-        if (res.error === "Configuration" || res.error === "OAuthSignin" || res.error.includes("Client")) {
-          setErrors({
-            form: "Google Sign-In is missing credentials. Please add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to your .env file.",
-          });
-        } else {
-          setErrors({ form: `Google sign-in error: ${res.error}` });
-        }
-        setIsGoogleSubmitting(false);
-      } else if (res?.url) {
-        window.location.href = res.url;
-      } else {
-        await signIn("google", { callbackUrl: "/" });
-      }
+      await signIn("google", { callbackUrl: "/" });
     } catch (error) {
       console.error("Google sign in error:", error);
-      setErrors({ form: "Please add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to your .env file." });
+      setErrors({ form: "Unable to start Google Sign-In. Please try again." });
       setIsGoogleSubmitting(false);
     }
   };
