@@ -1,172 +1,187 @@
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:2563EB,100:06B6D4&height=180&section=header&text=Vaibhav%20Singh&fontSize=42&fontColor=ffffff&animation=twinkling&fontAlignY=35" width="100%"/>
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:2563EB,100:06B6D4&height=180&section=header&text=AI%20Resume%20Builder&fontSize=42&fontColor=ffffff&animation=twinkling&fontAlignY=35" width="100%"/>
 </div>
 
+# AI Resume Builder (`ResumeBuilder_Ver1.0`)
 
-</div>
-
-# Resume Builder (AI-Resume-Builder)
-
-## 🎯 Project Overview
-
-A modern, AI-powered resume generation platform that lets users create ATS-optimized resumes in seconds. The app includes:
-
-- **Phone-based registration** with real-time OTP verification via Resend.
-- **Forgot-Password flow** with OTP, eye-toggle password visibility, and secure password reset.
-- **Dynamic UI** built with Next.js, vanilla CSS, and glass-morphism styling.
-- **Server-side authentication** using NextAuth (CredentialsProvider) with case-insensitive email matching.
-- **Prisma + PostgreSQL** for data persistence.
-- **Google OAuth** login support.
-- **Deploy-ready** on Vercel (environment variables managed securely).
+An open-source, AI-powered resume builder and ATS compatibility analyzer participating in **[Winter of Code Social (WOCS)](https://woc.codesocial.tech/)**.
 
 ---
 
-## 🛠️ Tech Stack
+## 🎯 What the Project Does
 
-| Layer      | Technology                                   |
-|------------|----------------------------------------------|
-| Front-end  | Next.js (React), vanilla CSS, Lucide-react icons |
-| Back-end   | Next.js API routes, NextAuth (CredentialsProvider) |
-| Database   | PostgreSQL via Prisma ORM |
-| Email / SMS OTP | Resend API |
-| AI Integration | Gemini API (future intelligent suggestions – already wired) |
-| Deployment | Vercel (static & serverless functions) |
+**AI Resume Builder** is a full-stack web platform that helps users create, analyze, and optimize ATS-friendly resumes from one connected workspace:
+
+- **Interactive Resume Builder (`/builder`):** Create and edit structured resumes (profile, summary, experience, projects, education, skills, certifications) with live preview and AI-powered bullet/summary improvements (`/api/ai/improve`).
+- **ATS Resume Analyzer (`/analyzer`):** Upload an existing resume (PDF, DOCX, TXT, or scanned PDF via OCR) and compare it against a target job description using the Google Gemini API (`/api/ai/analyze`) to get an ATS score, matched/missing keywords, strengths, and actionable improvements.
+- **Resume & Analysis Management (`/resumes`, `/analyzer/history`):** Save multiple resume drafts, export/download resumes (PDF/DOCX), and revisit or share past ATS reports.
+- **Authentication & BYOK Support (`/login`, `/register`):** Sign in seamlessly with **Google OAuth** or email/password via **NextAuth.js**, with optional Bring-Your-Own-Key (BYOK) Gemini API key support (`/api/user/api-key`).
 
 ---
 
-## 📦 Quick Start (Local Development)
+## 💡 Why This Project Matters
 
-1. **Clone the repository**
+Most job applications are filtered by **Applicant Tracking Systems (ATS)** before a human recruiter ever reads them. Students, self-taught developers, and early-career job seekers often get rejected not because they lack skills, but because their resumes are poorly structured or missing role-specific keywords.
 
-   git clone https://github.com/vaibhav-z-coder/ResumeBuilder_Ver1.0.git
+This project makes ATS feedback, keyword gap analysis, and AI-assisted resume rewriting accessible in a clean, free, open-source workspace—and gives contributors hands-on experience with real-world Next.js App Router, PostgreSQL/Prisma, authentication, document parsing, and LLM integration challenges.
+
+---
+
+## 🛠️ Technologies Used
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Framework & Language** | Next.js 16 (`16.2.10`, App Router), React 19, TypeScript 5 |
+| **Styling & UI** | Tailwind CSS v4 (`@tailwindcss/postcss`), Lucide React, `clsx`, `tailwind-merge`, `react-force-graph` |
+| **State & Validation** | Zustand, React Hook Form (`@hookform/resolvers`), Zod |
+| **Database & ORM** | PostgreSQL (`pg`), Prisma 7 (`@prisma/client`, `@prisma/adapter-pg`) |
+| **Authentication & Email** | NextAuth.js v4 (Google OAuth + Credentials), `bcryptjs`, Nodemailer / Resend |
+| **AI Integration** | Google Gemini API (analysis, improvement, and vision OCR fallback) |
+| **Document Parsing & Export** | `pdf-parse`, `pdfjs-dist`, `mammoth`, `tesseract.js`, `jspdf`, `html2canvas`, `html-to-image`, `docx`, `pptxgenjs` |
+| **Tooling & Deployment** | ESLint 9 (`eslint-config-next`), Vercel |
+
+---
+
+## 📦 How to Install and Run Locally
+
+### Prerequisites
+- **Node.js 20+** and **npm**
+- A **PostgreSQL** database (local or free-tier cloud such as [Neon](https://neon.tech) or [Supabase](https://supabase.com))
+- Free-tier API keys for the features you want to test (Google Gemini, Google OAuth, Resend)
+
+### Local Setup Steps
+
+1. **Fork & clone the repository**
+
+   ```bash
+   git clone https://github.com/<your-username>/ResumeBuilder_Ver1.0.git
    cd ResumeBuilder_Ver1.0
+   ```
 
-2. **Install dependencies**
+2. **Install dependencies** *(automatically runs `prisma generate` via `postinstall`)*
 
-   npm install   # or `yarn` if you prefer
+   ```bash
+   npm install
+   ```
 
-3. **Create a `.env.local` file** (do **not** commit it). Use the values from the original `.env` as a reference and replace any secrets with your own.
+3. **Create `.env.local`** in the project root *(never commit `.env.local` or secrets)*:
 
+   ```env
    # Database
    DATABASE_URL="postgresql://<user>:<password>@<host>:<port>/<db>?sslmode=require"
 
    # NextAuth
-   NEXTAUTH_URL="http://localhost:3000"   # keep this for local dev
+   NEXTAUTH_URL="http://localhost:3000"
    NEXTAUTH_SECRET="<random-32-byte-base64>"
    AUTH_SECRET="<same-as-NEXTAUTH_SECRET>"
 
-   # Gemini (optional AI features)
-   GEMINI_API_KEY="<your-gemini-key>"
+   # Google Gemini (for AI analyzer, improvements, and vision fallback)
+   GEMINI_API_KEY="<your-gemini-api-key>"
    GEMINI_MODEL="gemini-3-flash-preview"
 
-   # Google OAuth
+   # Google OAuth (optional, for Continue with Google)
    GOOGLE_CLIENT_ID="<your-google-client-id>"
    GOOGLE_CLIENT_SECRET="<your-google-client-secret>"
 
-   # Resend (OTP via email/SMS)
+   # Resend (optional, for OTP emails)
    RESEND_API_KEY="<your-resend-api-key>"
+   ```
 
-4. **Run the development server**
+4. **Push the Prisma schema to your database**
 
+   ```bash
+   npx prisma db push
+   ```
+
+5. **Start the development server**
+
+   ```bash
    npm run dev
+   ```
 
-   Open http://localhost:3000 in your browser.
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-5. **Database migrations** (if you change the Prisma schema)
+6. **Verify before opening a PR**
 
-   npx prisma migrate dev --name init   # creates the tables locally
-
----
-
-## 🔐 Environment Variables (What to set on Vercel)
-
-| Variable            | Description                                             | Example |
-|---------------------|---------------------------------------------------------|---------|
-| `DATABASE_URL`      | PostgreSQL connection string                             | `postgresql://user:pass@host:5432/db?sslmode=require` |
-| `NEXTAUTH_URL`      | Base URL of the deployed site (required for callbacks) | `https://resume-builder.vercel.app` |
-| `NEXTAUTH_SECRET`   | Random secret used by NextAuth for signing tokens        | `6us2i2FwAj...` |
-| `AUTH_SECRET`       | Same value as `NEXTAUTH_SECRET` (used by custom auth)   | – |
-| `GEMINI_API_KEY`    | Gemini AI API key (if you enable AI suggestions)        | – |
-| `GEMINI_MODEL`      | Model name – default `gemini-3-flash-preview`           | – |
-| `GOOGLE_CLIENT_ID`  | Google OAuth client ID                                   | – |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                           | – |
-| `RESEND_API_KEY`    | Resend API key for sending OTP emails/SMS               | – |
-
-> **Do NOT commit any of the above to the repository.** Vercel stores them securely under *Project Settings → Environment Variables* (choose **Production**). When you run the app locally, keep the same keys in `.env.local`.
+   ```bash
+   npm run lint
+   npx tsc --noEmit
+   npm run build
+   ```
 
 ---
 
-## 🚀 Deploy to Vercel
+## 🚀 Where Contributors Should Start
 
-1. **Connect the repo** on the Vercel dashboard (or using the Vercel CLI).  
-2. **Add the environment variables** listed above. Set them for the **Production** environment.  
-3. Vercel will automatically run `npm install && npm run build` and deploy the site.  
-4. Once deployed, update `NEXTAUTH_URL` in Vercel to the generated URL (e.g., `https://resume-builder.vercel.app`).  
-5. Add the same URL as an **Authorized redirect URI** in Google Cloud Console and any other OAuth providers you use.
+New to the codebase? Follow these steps before picking up a task:
+
+1. **Read the project guides first:**
+   - [CONTRIBUTING.md](CONTRIBUTING.md) — WOCS workflow, branch naming, code conventions, PR checklist, and AI-assistance policy.
+   - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Community standards and reporting guidelines.
+   - [SECURITY.md](SECURITY.md) — How to report security vulnerabilities privately.
+2. **Explore the codebase structure** below to locate the area you want to work on.
+3. **Verify local build & lint** (`npm run lint`, `npm run build`) work on your machine before editing code.
 
 ---
 
-## 📚 API Overview (Next.js API Routes)
+## 🐛 Where to Find Available Issues
 
-| Route                         | Method | Description |
-|-------------------------------|--------|-------------|
-| `/api/auth/send-email-otp`    | `POST` | Sends a 6-digit OTP to the supplied email/phone via Resend. |
-| `/api/auth/verify-otp`        | `POST` | Verifies the OTP for registration. |
-| `/api/auth/forgot-password`   | `POST` | Initiates the forgot-password flow (sends OTP). |
-| `/api/auth/verify-email-otp`  | `POST` | Verifies OTP for password reset. |
-| `/api/auth/reset-password`    | `POST` | Updates the user's password after OTP verification. |
-| `/api/register/phone`         | `POST` | Handles full registration (details + OTP verification). |
+All open tasks are tracked on **[GitHub Issues](https://github.com/vaibhav-z-coder/ResumeBuilder_Ver1.0/issues)**.
 
-All routes expect JSON bodies and respond with `{ success: boolean, message?: string, otp?: string }`.
+Browse issues using our **WOCS difficulty labels**:
+- **`good first issue` / `beginner` (2 pts):** Docs, UI polish, templates, onboarding improvements.
+- **`intermediate` (5 pts):** Bug fixes, API improvements, database migrations, unit tests, refactoring.
+- **`advanced` (11 pts):** Security hardening, auth/session architecture, rate limiting, major features.
+
+> **How to claim an issue:** Comment on the issue with a short explanation of your approach and wait for a maintainer to assign it to you before opening a PR. See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 
 ---
 
 ## 📂 Project Structure
 
+```text
+├─ app/
+│   ├─ page.tsx               # Landing page
+│   ├─ login/                 # Sign-in page & Forgot Password modal
+│   ├─ register/              # Registration page (Google OAuth + Email/Password)
+│   ├─ builder/               # Resume builder UI (/builder, /builder/new, /builder/[id])
+│   ├─ analyzer/              # ATS analyzer UI, history & visualization components
+│   ├─ resumes/               # Saved resumes list & preview/download pages
+│   └─ api/                   # Next.js Route Handlers (auth, register, resumes, ai, analyzer, files, user)
+├─ src/
+│   ├─ auth.ts                # NextAuth configuration (Google + Credentials)
+│   └─ lib/                   # Shared Prisma client and helpers
+├─ prisma/
+│   ├─ schema.prisma          # Database models (User, Resume, ResumeAnalysis, etc.)
+│   └─ migrations/            # Prisma migration history
+├─ public/                    # Static assets (images, illustrations)
+├─ CONTRIBUTING.md            # Contribution & WOCS guidelines
+├─ CODE_OF_CONDUCT.md         # Community Code of Conduct
+├─ SECURITY.md                # Vulnerability disclosure policy
+├─ next.config.ts             # Next.js configuration
+├─ tsconfig.json              # TypeScript configuration (strict mode, @/* alias)
+└─ package.json               # Dependencies & scripts
 ```
-├─ app/                     # Next.js app directory
-│   ├─ login/               # Login page & modal components
-│   ├─ register/            # Registration page (phone OTP flow)
-│   ├─ analyzer/            # Resume-analysis UI (future feature)
-│   └─ api/                 # Serverless API routes
-│       └─ auth/            # Auth-related endpoints
-├─ src/                     # Shared utilities & auth helpers
-├─ prisma/                  # Prisma schema & migrations
-│   └─ schema.prisma
-├─ public/                  # Static assets (images, icons)
-├─ .gitignore               # Excludes node_modules, .next, .env, etc.
-├─ .env                     # **Do NOT commit** – contains secrets (already ignored)
-├─ next.config.js           # Next.js configuration
-├─ package.json
-├─ README.md                # ← this file
-└─ LICENSE                  # MIT license (optional)
-```
 
 ---
 
-## 🤝 Contributing
+## 🔐 Environment Variables (Vercel Deployment)
 
-1. Fork the repository.  
-2. Create a feature branch: `git checkout -b feature/awesome-thing`.  
-3. Make your changes, ensure all tests pass (`npm test` if you have a test suite).  
-4. Commit with a clear message and push to your fork.  
-5. Open a Pull Request describing what you changed and why.  
-
-Please keep the `.env` file out of the repo and update the README if you add new environment variables or API endpoints.
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** – see the `LICENSE` file for details.
+| Variable | Description |
+| :--- | :--- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `NEXTAUTH_URL` | Base URL of the deployed site (e.g., `https://resume-builder-ver1-0-5yat.vercel.app`) |
+| `NEXTAUTH_SECRET` | Random secret used by NextAuth for signing JWTs |
+| `AUTH_SECRET` | Same value as `NEXTAUTH_SECRET` |
+| `GEMINI_API_KEY` | Google Gemini API key for AI analysis & improvements |
+| `GEMINI_MODEL` | Gemini model name (e.g., `gemini-3-flash-preview`) |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `RESEND_API_KEY` | Resend API key for password-reset OTP emails |
 
 ---
 
-## 🙋‍♂️ Author
+## 🙋‍♂️ Maintainer
 
-**Vaibhav Singh** – *Full-stack developer & AI enthusiast*  
-GitHub: https://github.com/vaibhav-z-coder
-
----
-
-*Feel free to open an issue if you encounter bugs or have feature requests!*
+**Vaibhav Singh** — Project Admin  
+GitHub: [@vaibhav-z-coder](https://github.com/vaibhav-z-coder)
