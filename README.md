@@ -128,10 +128,10 @@ New to the codebase? Follow these steps before picking up a task:
 
 All open tasks are tracked on **[GitHub Issues](https://github.com/vaibhav-z-coder/ResumeBuilder_Ver1.0/issues)**.
 
-Browse issues using our **WOCS difficulty labels**:
-- **`good first issue` / `beginner` (2 pts):** Docs, UI polish, templates, onboarding improvements.
-- **`intermediate` (5 pts):** Bug fixes, API improvements, database migrations, unit tests, refactoring.
-- **`advanced` (11 pts):** Security hardening, auth/session architecture, rate limiting, major features.
+Browse issues using our **WOCS difficulty levels & labels**:
+- **Level 1 — 2 points (`good first issue` / `beginner`):** Docs, UI polish, templates, onboarding improvements.
+- **Level 2 — 5 points (`intermediate`):** Bug fixes, API improvements, database migrations, unit tests, refactoring.
+- **Level 3 — 11 points (`advanced`):** Security hardening, auth/session architecture, rate limiting, major features.
 
 > **How to claim an issue:** Comment on the issue with a short explanation of your approach and wait for a maintainer to assign it to you before opening a PR. See [CONTRIBUTING.md](CONTRIBUTING.md) for full details.
 
