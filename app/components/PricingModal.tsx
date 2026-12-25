@@ -105,14 +105,14 @@ export const PricingModal: React.FC<PricingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/85 p-4 backdrop-blur-md transition-all"
+      className="fixed inset-0 z-50 flex overflow-y-auto bg-black/85 p-4 backdrop-blur-md transition-all"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative my-8 w-full max-w-5xl rounded-[32px] border border-white/10 bg-[#0d0d12] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.8)] sm:p-8">
+      <div className="relative m-auto w-full max-w-5xl rounded-[32px] border border-white/10 bg-[#0d0d12] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.8)] sm:p-8">
         {/* Close button */}
         <button
           onClick={onClose}
