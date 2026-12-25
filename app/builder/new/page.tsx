@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
+  Key,
   Loader2,
   Plus,
   Save,
@@ -22,6 +23,7 @@ import {
   SectionHeader,
   TextAreaField,
 } from "@/builder/components/ResumeFormFields";
+import { PricingModal } from "@/components/PricingModal";
 import {
   createCertification,
   createEducation,
@@ -193,6 +195,16 @@ export default function NewResumePage() {
   const [isImprovingSummary, setIsImprovingSummary] = useState(false);
   const [improvingExperienceId, setImprovingExperienceId] = useState<string | null>(null);
   const [improvingProjectId, setImprovingProjectId] = useState<string | null>(null);
+  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
+  const [hasCustomApiKey, setHasCustomApiKey] = useState(false);
+  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
+
+  const promptForApiKey = (status: number) => {
+    if (status === 429 || status === 503) {
+      setIsApiKeyModalOpen(true);
+    }
+  };
+
   const handleImproveSummary = async () => {
     const sourceText = summary.trim();
 
@@ -218,6 +230,8 @@ export default function NewResumePage() {
           jobTitle: jobTitle.trim(),
         }),
       });
+
+      promptForApiKey(response.status);
 
       const rawResponse = await response.text();
 
@@ -271,6 +285,8 @@ export default function NewResumePage() {
         jobTitle: jobTitle.trim(),
       }),
     });
+
+    promptForApiKey(response.status);
 
     const rawResponse = await response.text();
 
@@ -571,7 +587,19 @@ export default function NewResumePage() {
         return;
       }
 
+      setCurrentUserEmail(session.user?.email ?? null);
       setIsCheckingSession(false);
+
+      try {
+        const response = await fetch("/api/user/api-key", { cache: "no-store" });
+        const data = await response.json();
+
+        if (isMounted && data.success) {
+          setHasCustomApiKey(data.hasKey);
+        }
+      } catch (error) {
+        console.error("Failed to load API key status:", error);
+      }
     };
 
     void verifySession();
@@ -1284,6 +1312,17 @@ export default function NewResumePage() {
                 {saveMessage}
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={() => setIsApiKeyModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-4 py-2.5 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:text-white"
+            >
+              <Key
+                className={`h-4 w-4 ${hasCustomApiKey ? "text-emerald-400" : "text-zinc-500"}`}
+              />
+              {hasCustomApiKey ? "API Key Active" : "Add API Key"}
+            </button>
 
             <button
               type="button"
@@ -2008,6 +2047,16 @@ export default function NewResumePage() {
           </section>
         </div>
       </div>
+
+      {isApiKeyModalOpen && (
+        <PricingModal
+          isOpen
+          onClose={() => setIsApiKeyModalOpen(false)}
+          userEmail={currentUserEmail}
+          onApiKeySaved={() => setHasCustomApiKey(true)}
+          onApiKeyRemoved={() => setHasCustomApiKey(false)}
+        />
+      )}
     </main>
   );
 }
