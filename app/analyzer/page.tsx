@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { StrengthsGaps } from "./components/StrengthsGaps";
-import { PricingModal } from "./components/PricingModal";
+import { PricingModal } from "@/components/PricingModal";
 import { useRouter } from "next/navigation";
 import "./largeFrame.css";
 import { getSession } from "next-auth/react";

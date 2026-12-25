@@ -8,6 +8,7 @@ type PricingModalProps = {
   onClose: () => void;
   userEmail?: string | null;
   onApiKeySaved?: () => void;
+  onApiKeyRemoved?: () => void;
 };
 
 export const PricingModal: React.FC<PricingModalProps> = ({
@@ -15,6 +16,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
   onClose,
   userEmail,
   onApiKeySaved,
+  onApiKeyRemoved,
 }) => {
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [showKey, setShowKey] = useState(false);
@@ -92,6 +94,7 @@ export const PricingModal: React.FC<PricingModalProps> = ({
         setHasCustomKey(false);
         setMaskedKey(null);
         setKeyStatusMessage("Custom API Key removed.");
+        onApiKeyRemoved?.();
       }
     } catch {
       setKeyStatusMessage("Unable to remove key.");
