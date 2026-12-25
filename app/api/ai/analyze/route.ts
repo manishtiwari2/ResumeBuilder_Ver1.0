@@ -5,6 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isAdminEmail } from "@/lib/admin";
 
 const analyzeSchema = z.object({
   resumeText: z.string().trim().min(50).max(20000),
@@ -81,13 +82,7 @@ const analysisCache = new Map<string, CachedAnalysis>();
 const activeAnalysisRequests = new Map<string, Promise<AnalysisResult>>();
 
 function checkIsAdminEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const clean = email.trim().toLowerCase();
-  return (
-    clean === "vaibhav6240018@gmail.com" ||
-    clean.includes("vaibhav6240018") ||
-    clean.includes("vaibhav")
-  );
+  return isAdminEmail(email);
 }
 
 function createAnalysisCacheKey(

@@ -74,6 +74,7 @@ This project makes ATS feedback, keyword gap analysis, and AI-assisted resume re
    NEXTAUTH_URL="http://localhost:3000"
    NEXTAUTH_SECRET="<random-32-byte-base64>"
    AUTH_SECRET="<same-as-NEXTAUTH_SECRET>"
+   ADMIN_EMAILS="admin@example.com"
 
    # Google Gemini (for AI analyzer, improvements, and vision fallback)
    GEMINI_API_KEY="<your-gemini-api-key>"
@@ -173,6 +174,7 @@ Browse issues using our **WOCS difficulty levels & labels**:
 | `NEXTAUTH_URL` | Base URL of the deployed site (e.g., `https://resume-builder-ver1-0-5yat.vercel.app`) |
 | `NEXTAUTH_SECRET` | Random secret used by NextAuth for signing JWTs |
 | `AUTH_SECRET` | Same value as `NEXTAUTH_SECRET` |
+| `ADMIN_EMAILS` | Comma-separated exact email addresses with admin access |
 | `GEMINI_API_KEY` | Google Gemini API key for AI analysis & improvements |
 | `GEMINI_MODEL` | Gemini model name (e.g., `gemini-3-flash-preview`) |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID |

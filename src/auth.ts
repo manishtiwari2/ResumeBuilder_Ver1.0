@@ -17,11 +17,14 @@ const credentialsSchema = z.object({
 
 
 
+const authSecret = process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET;
+
+if (!authSecret && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
+  throw new Error("NEXTAUTH_SECRET or AUTH_SECRET must be set in production.");
+}
+
 export const authOptions: NextAuthOptions = {
-  secret:
-    process.env.NEXTAUTH_SECRET ||
-    process.env.AUTH_SECRET ||
-    "super-secret-resume-intelligence-jwt-key-2026",
+  secret: authSecret,
   session: {
     strategy: "jwt",
   },

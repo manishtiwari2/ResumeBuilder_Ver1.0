@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isAdminEmail } from "@/lib/admin";
 
 export async function GET() {
   try {
@@ -45,11 +46,7 @@ export async function GET() {
       ? `${apiKey!.slice(0, 4)}...${apiKey!.slice(-4)}`
       : null;
 
-    const isEmailAdmin = Boolean(
-      userEmail &&
-        (userEmail.trim().toLowerCase().includes("vaibhav6240018") ||
-          userEmail.trim().toLowerCase() === "vaibhav6240018@gmail.com")
-    );
+    const isEmailAdmin = isAdminEmail(userEmail);
 
     return NextResponse.json({
       success: true,
