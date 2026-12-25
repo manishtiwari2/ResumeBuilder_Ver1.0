@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authOptions } from "@/auth";
-import { userFriendlyError } from "@/lib/error";
+import { prisma } from "@/lib/prisma";
 
 const improveSchema = z.object({
   text: z.string().trim().min(10).max(6000),
@@ -73,29 +73,72 @@ export async function POST(request: Request) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+    const sessionEmail = session.user.email;
+    const userId = (session.user as { id?: string })?.id;
 
-    if (!apiKey) {
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
       return NextResponse.json(
         {
           success: false,
-          message: "GEMINI_API_KEY is not configured on the server.",
+          message: "Invalid JSON request body.",
         },
-        { status: 503 },
+        { status: 400 },
       );
     }
 
-    const body = await request.json();
     const result = improveSchema.safeParse(body);
 
     if (!result.success) {
       return NextResponse.json(
         {
           success: false,
-          message: userFriendlyError(result.error),
+          message: "Please provide valid improvement input.",
+          errors: result.error.flatten().fieldErrors,
         },
-        { status: 500 },
+        { status: 400 },
+      );
+    }
+
+    let user: { customGeminiApiKey: string | null } | null = null;
+
+    const userRowsByEmail = await prisma.$queryRaw<
+      Array<{ customGeminiApiKey: string | null }>
+    >`
+      SELECT "customGeminiApiKey"
+      FROM "User"
+      WHERE LOWER("email") = LOWER(${sessionEmail})
+      LIMIT 1
+    `;
+    user = userRowsByEmail[0] ?? null;
+
+    if (!user && userId) {
+      const userRowsById = await prisma.$queryRaw<
+        Array<{ customGeminiApiKey: string | null }>
+      >`
+        SELECT "customGeminiApiKey"
+        FROM "User"
+        WHERE "id" = ${userId}
+        LIMIT 1
+      `;
+      user = userRowsById[0] ?? null;
+    }
+
+    const userApiKey = user?.customGeminiApiKey?.trim();
+    const effectiveApiKey = userApiKey || process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
+
+    if (!effectiveApiKey) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "No Gemini API key available. Please add your Gemini API key in the upgrade modal.",
+        },
+        { status: 503 },
       );
     }
 
@@ -129,7 +172,7 @@ export async function POST(request: Request) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
+            "x-goog-api-key": effectiveApiKey,
           },
           body: JSON.stringify({
             contents: [
