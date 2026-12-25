@@ -515,11 +515,7 @@ export default function AnalyzerPage() {
   const [userAnalysisCount, setUserAnalysisCount] = useState<number>(0);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
 
-  const isAdmin =
-    isAdminServerConfirmed ||
-    (currentUserEmail
-      ? currentUserEmail.trim().toLowerCase().includes("vaibhav6240018")
-      : false);
+  const isAdmin = isAdminServerConfirmed;
 
   useEffect(() => {
     const checkSessionAndCount = async () => {
@@ -532,9 +528,6 @@ export default function AnalyzerPage() {
 
       const email = session.user?.email ? session.user.email.trim() : "";
       setCurrentUserEmail(email);
-      if (email && email.toLowerCase().includes("vaibhav6240018")) {
-        setIsAdminServerConfirmed(true);
-      }
       setIsSessionLoaded(true);
 
       try {
