@@ -66,7 +66,7 @@ Contributors must create and use their own free-tier accounts and keys. **Never 
 4. **Run Prisma migrations** to set up your database tables:
 
    ```bash
-   npx prisma migrate dev --name init
+   npx prisma migrate deploy
    ```
 
 5. **Start the development server:**
