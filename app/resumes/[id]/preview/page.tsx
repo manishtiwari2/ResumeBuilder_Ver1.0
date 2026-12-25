@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getSession } from "next-auth/react";
 import { toJpeg, toPng } from "html-to-image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
@@ -14,44 +14,23 @@ import {
   Printer,
 } from "lucide-react";
 
+import {
+  normalizeCertifications,
+  normalizeEducation,
+  normalizeExperience,
+  normalizeProjects,
+  normalizeSkills,
+  type CertificationItem,
+  type EducationItem,
+  type ExperienceItem,
+  type ProjectItem,
+} from "@/lib/resume-sections";
+
 /**
  * ──────────────────────────────────────────────────────────────────────────────
  * TYPE DEFINITIONS
  * ──────────────────────────────────────────────────────────────────────────────
  */
-
-type EducationItem = {
-  id: string;
-  degree: string;
-  institution: string;
-  startYear: string;
-  endYear: string;
-};
-
-type ExperienceItem = {
-  id: string;
-  role: string;
-  company: string;
-  startDate: string;
-  endDate: string;
-  description: string;
-};
-
-type ProjectItem = {
-  id: string;
-  name: string;
-  technologies: string;
-  link: string;
-  description: string;
-};
-
-type CertificationItem = {
-  id: string;
-  name: string;
-  issuer: string;
-  year: string;
-  link: string;
-};
 
 type Resume = {
   id: string;
@@ -79,31 +58,6 @@ type ResumeResponse = {
  * HELPER UTILITIES
  * ──────────────────────────────────────────────────────────────────────────────
  */
-
-/**
- * Normalizes loose JSON properties from API into consistent string arrays.
- */
-const normalizeItems = (value: unknown) => {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .map((item) => {
-      if (typeof item === "string") {
-        return item.trim();
-      }
-
-      if (item && typeof item === "object") {
-        return Object.values(item)
-          .filter((entry) => typeof entry === "string" || typeof entry === "number")
-          .join(" · ");
-      }
-
-      return "";
-    })
-    .filter(Boolean);
-};
 
 /**
  * Downloads a generated file blob inside the user's browser.
@@ -258,6 +212,24 @@ const createPdfFromJpeg = async (
   });
 };
 
+// Wraps each resume section with the shared heading style
+function PreviewSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-5">
+      <h3 className="border-b-[1.5px] border-[#1a365d] pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1a365d]">
+        {title}
+      </h3>
+      <div className="mt-3 text-[11.5px] leading-[1.55]">{children}</div>
+    </section>
+  );
+}
+
 /**
  * ──────────────────────────────────────────────────────────────────────────────
  * PAGE COMPONENT
@@ -318,7 +290,14 @@ export default function ResumePreviewPage() {
         }
 
         if (isMounted) {
-          setResume(data.resume);
+          setResume({
+            ...data.resume,
+            education: normalizeEducation(data.resume.education),
+            experience: normalizeExperience(data.resume.experience),
+            projects: normalizeProjects(data.resume.projects),
+            skills: normalizeSkills(data.resume.skills),
+            certifications: normalizeCertifications(data.resume.certifications),
+          });
         }
       } catch (error) {
         console.error("Failed to load resume preview:", error);
@@ -451,24 +430,6 @@ export default function ResumePreviewPage() {
     return () => window.clearTimeout(timer);
   }, [resume, router, searchParams]);
 
-  // Helper preview section component wrapping children with proper visual header styling
-  const PreviewSection = ({
-    title,
-    children,
-  }: {
-    title: string;
-    children: React.ReactNode;
-  }) => {
-    return (
-      <section className="mt-5">
-        <h3 className="border-b-[1.5px] border-[#1a365d] pb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#1a365d]">
-          {title}
-        </h3>
-        <div className="mt-3 text-[11.5px] leading-[1.55]">{children}</div>
-      </section>
-    );
-  };
-
   if (isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-zinc-950 text-white">
@@ -595,17 +556,19 @@ export default function ResumePreviewPage() {
           )}
 
           {/* Education Section */}
-          {Array.isArray(resume.education) && resume.education.filter(Boolean).length > 0 && (
+          {resume.education.length > 0 && (
             <PreviewSection title="Education">
               <div className="space-y-5">
                 {resume.education.map((item, index) => (
                   <div key={item.id || index}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-[12px] font-semibold text-zinc-900">{item.degree}</p>
-                        <p className="mt-0.5 text-[11px] italic text-zinc-500">
-                          {item.institution}
-                        </p>
+                        {item.degree && <p className="text-[12px] font-semibold text-zinc-900">{item.degree}</p>}
+                        {item.institution && (
+                          <p className="mt-0.5 text-[11px] italic text-zinc-500">
+                            {item.institution}
+                          </p>
+                        )}
                       </div>
                       {(item.startYear || item.endYear) && (
                         <p className="text-[11px] text-zinc-500">
@@ -622,17 +585,19 @@ export default function ResumePreviewPage() {
           )}
 
           {/* Experience Section */}
-          {Array.isArray(resume.experience) && resume.experience.filter(Boolean).length > 0 && (
+          {resume.experience.length > 0 && (
             <PreviewSection title="Experience">
               <div className="space-y-6">
                 {resume.experience.map((item, index) => (
                   <div key={item.id || index}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-[12px] font-semibold text-zinc-900">{item.role}</p>
-                        <p className="mt-0.5 text-[11px] italic text-zinc-500">
-                          {item.company}
-                        </p>
+                        {item.role && <p className="text-[12px] font-semibold text-zinc-900">{item.role}</p>}
+                        {item.company && (
+                          <p className="mt-0.5 text-[11px] italic text-zinc-500">
+                            {item.company}
+                          </p>
+                        )}
                       </div>
                       {(item.startDate || item.endDate) && (
                         <p className="text-[11px] text-zinc-500">
@@ -659,14 +624,14 @@ export default function ResumePreviewPage() {
           )}
 
           {/* Projects Section */}
-          {Array.isArray(resume.projects) && resume.projects.filter(Boolean).length > 0 && (
+          {resume.projects.length > 0 && (
             <PreviewSection title="Projects">
               <div className="space-y-6">
                 {resume.projects.map((item, index) => (
                   <div key={item.id || index}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-[12px] font-semibold text-zinc-900">{item.name}</p>
+                        {item.name && <p className="text-[12px] font-semibold text-zinc-900">{item.name}</p>}
                         {item.technologies && (
                           <p className="mt-0.5 text-[11px] italic text-zinc-500">
                             {item.technologies}
@@ -701,7 +666,7 @@ export default function ResumePreviewPage() {
           )}
 
           {/* Skills Section */}
-          {Array.isArray(resume.skills) && resume.skills.filter(Boolean).length > 0 && (
+          {resume.skills.length > 0 && (
             <PreviewSection title="Skills">
               <p className="text-[11.5px] leading-[1.6] text-zinc-700">
                 {resume.skills.join('  •  ')}
@@ -710,14 +675,14 @@ export default function ResumePreviewPage() {
           )}
 
           {/* Certifications Section */}
-          {Array.isArray(resume.certifications) && resume.certifications.filter(Boolean).length > 0 && (
+          {resume.certifications.length > 0 && (
             <PreviewSection title="Certifications">
               <div className="space-y-4">
                 {resume.certifications.map((item, index) => (
                   <div key={item.id || index}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-[12px] font-semibold text-zinc-900">{item.name}</p>
+                        {item.name && <p className="text-[12px] font-semibold text-zinc-900">{item.name}</p>}
                         {item.issuer && (
                           <p className="mt-0.5 text-[11px] italic text-zinc-500">
                             {item.issuer}
