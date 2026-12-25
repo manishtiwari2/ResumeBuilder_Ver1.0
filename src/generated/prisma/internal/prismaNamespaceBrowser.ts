@@ -157,6 +157,7 @@ export const UserScalarFieldEnum = {
   image: 'image',
   password: 'password',
   customGeminiApiKey: 'customGeminiApiKey',
+  tokenVersion: 'tokenVersion',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -177,6 +178,7 @@ export const PasswordResetOtpScalarFieldEnum = {
   id: 'id',
   email: 'email',
   otp: 'otp',
+  attempts: 'attempts',
   expiresAt: 'expiresAt',
   createdAt: 'createdAt'
 } as const

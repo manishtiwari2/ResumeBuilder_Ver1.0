@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { createOtp, discardOtp } from "@/lib/otp";
+import { otpWaitResponse } from "@/lib/otp-response";
 import { userFriendlyError } from "@/lib/error";
 
 const forgotPasswordSchema = z.object({
@@ -39,10 +41,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
-    const now = new Date();
-
     // Send 6-digit OTP via Resend API
     const rawKey = process.env.RESEND_API_KEY || "";
     const resendApiKey = rawKey.replace(/[;,\s'"]+$/g, "").replace(/^[;,\s'"]+/g, "").trim();
@@ -55,6 +53,12 @@ export async function POST(request: Request) {
         },
         { status: 500 },
       );
+    }
+
+    const createdOtp = await createOtp(email);
+
+    if (!createdOtp.ok) {
+      return otpWaitResponse(createdOtp.retryAfterSeconds);
     }
 
     const resendRes = await fetch("https://api.resend.com/emails", {
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
               You requested a password reset for your AI Resume Builder account. Use the 6-digit OTP code below to continue.
             </p>
             <div style="background-color: #1c1c1e; border: 1px dashed #555; padding: 18px; text-align: center; border-radius: 10px; margin: 24px 0;">
-              <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #38bdf8;">${otp}</span>
+              <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #38bdf8;">${createdOtp.otp}</span>
             </div>
             <p style="color: #888; font-size: 12px;">
               This OTP code will expire in 10 minutes. If you did not request a password reset, please ignore this email.
@@ -89,6 +93,7 @@ export async function POST(request: Request) {
     // STRICT CHECK: If Resend API returns an error response, DO NOT tell the user that OTP was sent!
     if (!resendRes.ok || resendData.error) {
       console.error("Resend API error response during forgot-password:", resendData);
+      await discardOtp(createdOtp.id);
       return NextResponse.json(
         {
           success: false,
@@ -97,18 +102,6 @@ export async function POST(request: Request) {
         { status: resendRes.status || 500 },
       );
     }
-
-    // Save OTP to database only when Resend succeeds
-    await prisma.$executeRaw`
-      DELETE FROM "PasswordResetOtp"
-      WHERE LOWER("email") = LOWER(${email})
-    `;
-
-    const otpId = `otp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    await prisma.$executeRaw`
-      INSERT INTO "PasswordResetOtp" ("id", "email", "otp", "expiresAt", "createdAt")
-      VALUES (${otpId}, ${user.email}, ${otp}, ${expiresAt}, ${now})
-    `;
 
     return NextResponse.json({
       success: true,

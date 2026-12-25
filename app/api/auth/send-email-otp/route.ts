@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { createOtp, discardOtp } from "@/lib/otp";
+import { otpWaitResponse } from "@/lib/otp-response";
 
 const sendEmailOtpSchema = z.object({
   email: z
@@ -61,9 +63,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
-    const now = new Date();
+    const createdOtp = await createOtp(email);
+
+    if (!createdOtp.ok) {
+      return otpWaitResponse(createdOtp.retryAfterSeconds);
+    }
 
     // Call Resend REST API to send real-time email
     const resendRes = await fetch("https://api.resend.com/emails", {
@@ -81,7 +85,7 @@ export async function POST(request: Request) {
             <h2 style="color: #0284c7; margin-bottom: 10px;">AI Resume Builder Verification</h2>
             <p style="font-size: 16px; color: #333333;">Use the following 6-digit OTP code to verify your account registration:</p>
             <div style="background-color: #f0f9ff; padding: 15px; text-align: center; border-radius: 8px; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #0369a1; margin: 20px 0;">
-              ${otp}
+              ${createdOtp.otp}
             </div>
             <p style="font-size: 14px; color: #666666;">This code is valid for 10 minutes. If you did not request this, please ignore this email.</p>
           </div>
@@ -94,6 +98,7 @@ export async function POST(request: Request) {
     // STRICT CHECK: If Resend API returns an error response, DO NOT tell the user that OTP was sent!
     if (!resendRes.ok || resendData.error) {
       console.error("Resend API error response:", resendData);
+      await discardOtp(createdOtp.id);
       return NextResponse.json(
         {
           success: false,
@@ -102,19 +107,6 @@ export async function POST(request: Request) {
         { status: resendRes.status || 500 },
       );
     }
-
-    // Clean up previous OTPs for this email in PostgreSQL database
-    await prisma.$executeRaw`
-      DELETE FROM "PasswordResetOtp"
-      WHERE LOWER("email") = LOWER(${email})
-    `;
-
-    // Save newly generated OTP to database
-    const otpId = `rotp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    await prisma.$executeRaw`
-      INSERT INTO "PasswordResetOtp" ("id", "email", "otp", "expiresAt", "createdAt")
-      VALUES (${otpId}, ${email}, ${otp}, ${expiresAt}, ${now})
-    `;
 
     return NextResponse.json({
       success: true,

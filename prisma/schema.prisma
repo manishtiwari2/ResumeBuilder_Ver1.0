@@ -94,6 +94,7 @@ model User {
   image              String?
   password           String?
   customGeminiApiKey String?
+  tokenVersion       Int              @default(0)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   Account            Account[]
@@ -114,6 +115,7 @@ model PasswordResetOtp {
   id        String   @id @default(cuid())
   email     String
   otp       String
+  attempts  Int      @default(0)
   expiresAt DateTime
   createdAt DateTime @default(now())
 
