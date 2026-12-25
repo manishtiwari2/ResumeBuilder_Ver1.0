@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkOtp } from "@/lib/otp";
+import { otpLockedResponse } from "@/lib/otp-response";
 
 const registerPhoneSchema = z.object({
   firstName: z.string().trim().min(2, "First name must be at least 2 characters."),
@@ -35,24 +37,20 @@ export async function POST(request: Request) {
     const { firstName, lastName, email, phone, password, otp } = parsed.data;
     const cleanPhone = phone.replace(/[^0-9]/g, "");
 
-    // Verify 6-digit OTP sent via Resend from database using raw SQL
-    const otpRows = await prisma.$queryRaw<Array<{ id: string; expiresAt: Date }>>`
-      SELECT "id", "expiresAt"
-      FROM "PasswordResetOtp"
-      WHERE LOWER("email") = LOWER(${email}) AND "otp" = ${otp}
-      ORDER BY "createdAt" DESC
-      LIMIT 1
-    `;
-    const otpRecord = otpRows[0] ?? null;
+    const otpResult = await checkOtp(email, otp);
 
-    if (!otpRecord) {
+    if (otpResult === "locked") {
+      return otpLockedResponse();
+    }
+
+    if (otpResult === "invalid") {
       return NextResponse.json(
         { success: false, message: "Invalid OTP code. Please check your email and try again." },
         { status: 400 },
       );
     }
 
-    if (new Date() > otpRecord.expiresAt) {
+    if (otpResult === "expired") {
       return NextResponse.json(
         { success: false, message: "This OTP code has expired. Please generate a new OTP." },
         { status: 400 },

@@ -20,14 +20,25 @@ export type PasswordResetOtpModel = runtime.Types.Result.DefaultSelection<Prisma
 
 export type AggregatePasswordResetOtp = {
   _count: PasswordResetOtpCountAggregateOutputType | null
+  _avg: PasswordResetOtpAvgAggregateOutputType | null
+  _sum: PasswordResetOtpSumAggregateOutputType | null
   _min: PasswordResetOtpMinAggregateOutputType | null
   _max: PasswordResetOtpMaxAggregateOutputType | null
+}
+
+export type PasswordResetOtpAvgAggregateOutputType = {
+  attempts: number | null
+}
+
+export type PasswordResetOtpSumAggregateOutputType = {
+  attempts: number | null
 }
 
 export type PasswordResetOtpMinAggregateOutputType = {
   id: string | null
   email: string | null
   otp: string | null
+  attempts: number | null
   expiresAt: Date | null
   createdAt: Date | null
 }
@@ -36,6 +47,7 @@ export type PasswordResetOtpMaxAggregateOutputType = {
   id: string | null
   email: string | null
   otp: string | null
+  attempts: number | null
   expiresAt: Date | null
   createdAt: Date | null
 }
@@ -44,16 +56,26 @@ export type PasswordResetOtpCountAggregateOutputType = {
   id: number
   email: number
   otp: number
+  attempts: number
   expiresAt: number
   createdAt: number
   _all: number
 }
 
 
+export type PasswordResetOtpAvgAggregateInputType = {
+  attempts?: true
+}
+
+export type PasswordResetOtpSumAggregateInputType = {
+  attempts?: true
+}
+
 export type PasswordResetOtpMinAggregateInputType = {
   id?: true
   email?: true
   otp?: true
+  attempts?: true
   expiresAt?: true
   createdAt?: true
 }
@@ -62,6 +84,7 @@ export type PasswordResetOtpMaxAggregateInputType = {
   id?: true
   email?: true
   otp?: true
+  attempts?: true
   expiresAt?: true
   createdAt?: true
 }
@@ -70,6 +93,7 @@ export type PasswordResetOtpCountAggregateInputType = {
   id?: true
   email?: true
   otp?: true
+  attempts?: true
   expiresAt?: true
   createdAt?: true
   _all?: true
@@ -113,6 +137,18 @@ export type PasswordResetOtpAggregateArgs<ExtArgs extends runtime.Types.Extensio
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: PasswordResetOtpAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: PasswordResetOtpSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: PasswordResetOtpMinAggregateInputType
@@ -143,6 +179,8 @@ export type PasswordResetOtpGroupByArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   _count?: PasswordResetOtpCountAggregateInputType | true
+  _avg?: PasswordResetOtpAvgAggregateInputType
+  _sum?: PasswordResetOtpSumAggregateInputType
   _min?: PasswordResetOtpMinAggregateInputType
   _max?: PasswordResetOtpMaxAggregateInputType
 }
@@ -151,9 +189,12 @@ export type PasswordResetOtpGroupByOutputType = {
   id: string
   email: string
   otp: string
+  attempts: number
   expiresAt: Date
   createdAt: Date
   _count: PasswordResetOtpCountAggregateOutputType | null
+  _avg: PasswordResetOtpAvgAggregateOutputType | null
+  _sum: PasswordResetOtpSumAggregateOutputType | null
   _min: PasswordResetOtpMinAggregateOutputType | null
   _max: PasswordResetOtpMaxAggregateOutputType | null
 }
@@ -180,6 +221,7 @@ export type PasswordResetOtpWhereInput = {
   id?: Prisma.StringFilter<"PasswordResetOtp"> | string
   email?: Prisma.StringFilter<"PasswordResetOtp"> | string
   otp?: Prisma.StringFilter<"PasswordResetOtp"> | string
+  attempts?: Prisma.IntFilter<"PasswordResetOtp"> | number
   expiresAt?: Prisma.DateTimeFilter<"PasswordResetOtp"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"PasswordResetOtp"> | Date | string
 }
@@ -188,6 +230,7 @@ export type PasswordResetOtpOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   otp?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -199,6 +242,7 @@ export type PasswordResetOtpWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.PasswordResetOtpWhereInput | Prisma.PasswordResetOtpWhereInput[]
   email?: Prisma.StringFilter<"PasswordResetOtp"> | string
   otp?: Prisma.StringFilter<"PasswordResetOtp"> | string
+  attempts?: Prisma.IntFilter<"PasswordResetOtp"> | number
   expiresAt?: Prisma.DateTimeFilter<"PasswordResetOtp"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"PasswordResetOtp"> | Date | string
 }, "id">
@@ -207,11 +251,14 @@ export type PasswordResetOtpOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   otp?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.PasswordResetOtpCountOrderByAggregateInput
+  _avg?: Prisma.PasswordResetOtpAvgOrderByAggregateInput
   _max?: Prisma.PasswordResetOtpMaxOrderByAggregateInput
   _min?: Prisma.PasswordResetOtpMinOrderByAggregateInput
+  _sum?: Prisma.PasswordResetOtpSumOrderByAggregateInput
 }
 
 export type PasswordResetOtpScalarWhereWithAggregatesInput = {
@@ -221,6 +268,7 @@ export type PasswordResetOtpScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"PasswordResetOtp"> | string
   email?: Prisma.StringWithAggregatesFilter<"PasswordResetOtp"> | string
   otp?: Prisma.StringWithAggregatesFilter<"PasswordResetOtp"> | string
+  attempts?: Prisma.IntWithAggregatesFilter<"PasswordResetOtp"> | number
   expiresAt?: Prisma.DateTimeWithAggregatesFilter<"PasswordResetOtp"> | Date | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PasswordResetOtp"> | Date | string
 }
@@ -229,6 +277,7 @@ export type PasswordResetOtpCreateInput = {
   id?: string
   email: string
   otp: string
+  attempts?: number
   expiresAt: Date | string
   createdAt?: Date | string
 }
@@ -237,6 +286,7 @@ export type PasswordResetOtpUncheckedCreateInput = {
   id?: string
   email: string
   otp: string
+  attempts?: number
   expiresAt: Date | string
   createdAt?: Date | string
 }
@@ -245,6 +295,7 @@ export type PasswordResetOtpUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   otp?: Prisma.StringFieldUpdateOperationsInput | string
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -253,6 +304,7 @@ export type PasswordResetOtpUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   otp?: Prisma.StringFieldUpdateOperationsInput | string
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -261,6 +313,7 @@ export type PasswordResetOtpCreateManyInput = {
   id?: string
   email: string
   otp: string
+  attempts?: number
   expiresAt: Date | string
   createdAt?: Date | string
 }
@@ -269,6 +322,7 @@ export type PasswordResetOtpUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   otp?: Prisma.StringFieldUpdateOperationsInput | string
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -277,6 +331,7 @@ export type PasswordResetOtpUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   otp?: Prisma.StringFieldUpdateOperationsInput | string
+  attempts?: Prisma.IntFieldUpdateOperationsInput | number
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -285,14 +340,20 @@ export type PasswordResetOtpCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   otp?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type PasswordResetOtpAvgOrderByAggregateInput = {
+  attempts?: Prisma.SortOrder
 }
 
 export type PasswordResetOtpMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   otp?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -301,8 +362,13 @@ export type PasswordResetOtpMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   otp?: Prisma.SortOrder
+  attempts?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type PasswordResetOtpSumOrderByAggregateInput = {
+  attempts?: Prisma.SortOrder
 }
 
 
@@ -311,6 +377,7 @@ export type PasswordResetOtpSelect<ExtArgs extends runtime.Types.Extensions.Inte
   id?: boolean
   email?: boolean
   otp?: boolean
+  attempts?: boolean
   expiresAt?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["passwordResetOtp"]>
@@ -319,6 +386,7 @@ export type PasswordResetOtpSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   id?: boolean
   email?: boolean
   otp?: boolean
+  attempts?: boolean
   expiresAt?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["passwordResetOtp"]>
@@ -327,6 +395,7 @@ export type PasswordResetOtpSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   id?: boolean
   email?: boolean
   otp?: boolean
+  attempts?: boolean
   expiresAt?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["passwordResetOtp"]>
@@ -335,11 +404,12 @@ export type PasswordResetOtpSelectScalar = {
   id?: boolean
   email?: boolean
   otp?: boolean
+  attempts?: boolean
   expiresAt?: boolean
   createdAt?: boolean
 }
 
-export type PasswordResetOtpOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "otp" | "expiresAt" | "createdAt", ExtArgs["result"]["passwordResetOtp"]>
+export type PasswordResetOtpOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "otp" | "attempts" | "expiresAt" | "createdAt", ExtArgs["result"]["passwordResetOtp"]>
 
 export type $PasswordResetOtpPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PasswordResetOtp"
@@ -348,6 +418,7 @@ export type $PasswordResetOtpPayload<ExtArgs extends runtime.Types.Extensions.In
     id: string
     email: string
     otp: string
+    attempts: number
     expiresAt: Date
     createdAt: Date
   }, ExtArgs["result"]["passwordResetOtp"]>
@@ -776,6 +847,7 @@ export interface PasswordResetOtpFieldRefs {
   readonly id: Prisma.FieldRef<"PasswordResetOtp", 'String'>
   readonly email: Prisma.FieldRef<"PasswordResetOtp", 'String'>
   readonly otp: Prisma.FieldRef<"PasswordResetOtp", 'String'>
+  readonly attempts: Prisma.FieldRef<"PasswordResetOtp", 'Int'>
   readonly expiresAt: Prisma.FieldRef<"PasswordResetOtp", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"PasswordResetOtp", 'DateTime'>
 }

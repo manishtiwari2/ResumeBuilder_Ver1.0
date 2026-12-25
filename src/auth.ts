@@ -116,6 +116,22 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.email = user.email;
       }
+
+      const currentUser = await prisma.user.findUnique({
+        where: { id: token.id as string },
+        select: { tokenVersion: true },
+      });
+
+      if (user) {
+        token.tokenVersion = currentUser?.tokenVersion;
+      }
+
+      // Tokens made before tokenVersion existed count as version 0.
+      if (!currentUser || (token.tokenVersion ?? 0) !== currentUser.tokenVersion) {
+        // NextAuth treats an error here as "no session" and clears the cookie.
+        throw new Error("Session is no longer valid.");
+      }
+
       return token;
     },
     async session({ session, token }) {

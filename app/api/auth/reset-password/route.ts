@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkOtp } from "@/lib/otp";
+import { otpLockedResponse } from "@/lib/otp-response";
 
 const resetPasswordSchema = z.object({
   email: z.string().trim().email().transform((val) => val.toLowerCase()),
@@ -26,16 +28,13 @@ export async function POST(request: Request) {
 
     const { email, otp, newPassword } = parsed.data;
 
-    const rows = await prisma.$queryRaw<Array<{ id: string; expiresAt: Date }>>`
-      SELECT "id", "expiresAt"
-      FROM "PasswordResetOtp"
-      WHERE TRIM(LOWER("email")) = TRIM(LOWER(${email})) AND "otp" = ${otp}
-      ORDER BY "createdAt" DESC
-      LIMIT 1
-    `;
-    const record = rows[0] ?? null;
+    const otpResult = await checkOtp(email, otp);
 
-    if (!record || new Date() > record.expiresAt) {
+    if (otpResult === "locked") {
+      return otpLockedResponse();
+    }
+
+    if (otpResult !== "valid") {
       return NextResponse.json(
         {
           success: false,
@@ -47,7 +46,6 @@ export async function POST(request: Request) {
 
     const cleanPassword = newPassword.trim();
     const hashedPassword = await hash(cleanPassword, 10);
-    const now = new Date();
 
     // 1. Fetch user by email to ensure account exists
     const userRows = await prisma.$queryRaw<Array<{ id: string; email: string }>>`
@@ -68,12 +66,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Instantly overwrite and replace the old password with the new hashed password
-    await prisma.$executeRaw`
-      UPDATE "User"
-      SET "password" = ${hashedPassword}, "updatedAt" = ${now}
-      WHERE "id" = ${user.id}
-    `;
+    // 2. Replace the password. The new tokenVersion ends all existing JWT sessions.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword, tokenVersion: { increment: 1 } },
+      select: { id: true },
+    });
 
     // 3. Instantly revoke and delete any active session tokens for this user
     await prisma.$executeRaw`

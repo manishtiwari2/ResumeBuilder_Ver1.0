@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { checkOtp } from "@/lib/otp";
+import { otpLockedResponse } from "@/lib/otp-response";
 
 const verifyEmailOtpSchema = z.object({
   email: z
@@ -28,23 +29,20 @@ export async function POST(request: Request) {
 
     const { email, otp } = parsed.data;
 
-    const rows = await prisma.$queryRaw<Array<{ id: string; expiresAt: Date }>>`
-      SELECT "id", "expiresAt"
-      FROM "PasswordResetOtp"
-      WHERE LOWER("email") = LOWER(${email}) AND "otp" = ${otp}
-      ORDER BY "createdAt" DESC
-      LIMIT 1
-    `;
-    const record = rows[0] ?? null;
+    const otpResult = await checkOtp(email, otp);
 
-    if (!record) {
+    if (otpResult === "locked") {
+      return otpLockedResponse();
+    }
+
+    if (otpResult === "invalid") {
       return NextResponse.json(
         { success: false, message: "Invalid OTP code. Please check your email and try again." },
         { status: 400 },
       );
     }
 
-    if (new Date() > record.expiresAt) {
+    if (otpResult === "expired") {
       return NextResponse.json(
         {
           success: false,
