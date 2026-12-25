@@ -87,10 +87,10 @@ This project makes ATS feedback, keyword gap analysis, and AI-assisted resume re
    RESEND_API_KEY="<your-resend-api-key>"
    ```
 
-4. **Push the Prisma schema to your database**
+4. **Apply the Prisma migrations to your database**
 
    ```bash
-   npx prisma db push
+   npx prisma migrate deploy
    ```
 
 5. **Start the development server**
