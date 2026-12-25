@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useId, useCallback } from "react";
 import { X, KeyRound, Mail, Lock, CheckCircle2, Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 type ForgotPasswordModalProps = {
@@ -25,6 +25,36 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
   const [successMsg, setSuccessMsg] = useState("");
 
   const otpInputsRef = useRef<Array<HTMLInputElement | null>>([]);
+  const titleId = useId();
+
+  const resetStateAndClose = useCallback(() => {
+    if (step === "SUCCESS" && onSuccess && email) {
+      onSuccess(email);
+    }
+    setStep("EMAIL");
+    setEmail("");
+    setOtp(["", "", "", "", "", ""]);
+    setNewPassword("");
+    setConfirmPassword("");
+    setError("");
+    setSuccessMsg("");
+    onClose();
+  }, [step, onSuccess, email, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        resetStateAndClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, resetStateAndClose]);
 
   if (!isOpen) return null;
 
@@ -154,23 +184,21 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
     }
   };
 
-  const resetStateAndClose = () => {
-    if (step === "SUCCESS" && onSuccess && email) {
-      onSuccess(email);
-    }
-    setStep("EMAIL");
-    setEmail("");
-    setOtp(["", "", "", "", "", ""]);
-    setNewPassword("");
-    setConfirmPassword("");
-    setError("");
-    setSuccessMsg("");
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl shadow-sky-500/10 sm:p-8">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          resetStateAndClose();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl shadow-sky-500/10 sm:p-8"
+      >
         <button
           onClick={resetStateAndClose}
           className="absolute right-5 top-5 rounded-full p-2 text-zinc-400 hover:bg-zinc-900 hover:text-white transition"
@@ -186,7 +214,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             </div>
 
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white">Forgot Password?</h2>
+              <h2 id={titleId} className="text-2xl font-semibold tracking-tight text-white">Forgot Password?</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">
                 Enter your registered email address below. We'll send a 6-digit OTP code to reset your password.
               </p>
@@ -235,7 +263,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             </div>
 
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white">Enter OTP Code</h2>
+              <h2 id={titleId} className="text-2xl font-semibold tracking-tight text-white">Enter OTP Code</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">
                 We sent a 6-digit verification code to <span className="font-semibold text-sky-300">{email}</span>.
               </p>
@@ -260,8 +288,11 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
                     otpInputsRef.current[i] = el;
                   }}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={1}
                   value={digit}
+                  aria-label={`OTP digit ${i + 1} of ${otp.length}`}
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(i, e)}
                   className="h-12 w-12 rounded-xl border border-zinc-700 bg-zinc-900 text-center text-xl font-bold text-white outline-none transition focus:border-sky-400 focus:bg-zinc-950"
@@ -286,7 +317,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             </div>
 
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white">Create New Password</h2>
+              <h2 id={titleId} className="text-2xl font-semibold tracking-tight text-white">Create New Password</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">
                 Your OTP is verified. Choose a strong password containing at least 8 characters.
               </p>
@@ -359,7 +390,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             </div>
 
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white">Password Updated!</h2>
+              <h2 id={titleId} className="text-2xl font-semibold tracking-tight text-white">Password Updated!</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">
                 Your password has been reset successfully. You can now log in using your new credentials.
               </p>
