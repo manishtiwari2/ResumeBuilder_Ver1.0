@@ -6,18 +6,48 @@ import { getSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
 
-type ResumeForm = {
+import {
+  EntryCard,
+  Field,
+  SectionError,
+  SectionHeader,
+  TextAreaField,
+} from "@/builder/components/ResumeFormFields";
+import {
+  createCertification,
+  createEducation,
+  createExperience,
+  createProject,
+  hasItemData,
+  isValidHttpUrl,
+  normalizeCertifications,
+  normalizeEducation,
+  normalizeExperience,
+  normalizeProjects,
+  normalizeSkills,
+  type CertificationItem,
+  type EducationItem,
+  type ExperienceItem,
+  type ProjectItem,
+} from "@/lib/resume-sections";
+
+type ResumeSections = {
+  education: EducationItem[];
+  experience: ExperienceItem[];
+  projects: ProjectItem[];
+  certifications: CertificationItem[];
+};
+
+type SectionKey = keyof ResumeSections;
+
+type ResumeForm = ResumeSections & {
   title: string;
   fullName: string;
   jobTitle: string;
   email: string;
   phone: string;
   summary: string;
-  education: unknown[];
-  experience: unknown[];
-  projects: unknown[];
-  skills: unknown[];
-  certifications: unknown[];
+  skills: string[];
 };
 
 type ResumeResponse = {
@@ -42,83 +72,21 @@ const emptyResume: ResumeForm = {
   certifications: [],
 };
 
-const extractReadableItem = (item: unknown): string => {
-  if (typeof item === "string") {
-    const trimmedItem = item.trim();
-
-    if (!trimmedItem) {
-      return "";
-    }
-
-    if (
-      (trimmedItem.startsWith("{") && trimmedItem.endsWith("}")) ||
-      (trimmedItem.startsWith("[") && trimmedItem.endsWith("]"))
-    ) {
-      try {
-        const parsedItem = JSON.parse(trimmedItem) as unknown;
-
-        if (Array.isArray(parsedItem)) {
-          return parsedItem
-            .map((nestedItem) => extractReadableItem(nestedItem))
-            .filter(Boolean)
-            .join("\n");
-        }
-
-        return extractReadableItem(parsedItem);
-      } catch {
-        // Keep the original text when it only resembles JSON.
-      }
-    }
-
-    return trimmedItem
-      .replace(/^\{?\s*["']?description["']?\s*:\s*["']?/, "")
-      .replace(/["']?\s*\}?$/, "")
-      .replace(/\\n/g, "\n")
-      .trim();
-  }
-
-  if (item && typeof item === "object") {
-    if (
-      "description" in item &&
-      typeof item.description === "string"
-    ) {
-      return extractReadableItem(item.description);
-    }
-
-    if ("title" in item && typeof item.title === "string") {
-      return item.title.trim();
-    }
-  }
-
-  return "";
-};
-
-const formatArrayField = (value: unknown) => {
-  if (!Array.isArray(value)) {
-    return extractReadableItem(value);
-  }
-
-  return value
-    .map((item) => extractReadableItem(item))
-    .filter(Boolean)
-    .join("\n");
-};
-
 export default function EditResumePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const resumeId = params.id;
 
   const [form, setForm] = useState<ResumeForm>(emptyResume);
-  const [educationText, setEducationText] = useState("");
-  const [experienceText, setExperienceText] = useState("");
-  const [projectsText, setProjectsText] = useState("");
   const [skillsText, setSkillsText] = useState("");
-  const [certificationsText, setCertificationsText] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [linkErrors, setLinkErrors] = useState<{
+    projects?: string;
+    certifications?: string;
+  }>({});
 
   useEffect(() => {
     let isMounted = true;
@@ -156,26 +124,14 @@ export default function EditResumePage() {
           email: loadedResume.email || "",
           phone: loadedResume.phone || "",
           summary: loadedResume.summary || "",
-          education: Array.isArray(loadedResume.education)
-            ? loadedResume.education
-            : [],
-          experience: Array.isArray(loadedResume.experience)
-            ? loadedResume.experience
-            : [],
-          projects: Array.isArray(loadedResume.projects)
-            ? loadedResume.projects
-            : [],
-          skills: Array.isArray(loadedResume.skills) ? loadedResume.skills : [],
-          certifications: Array.isArray(loadedResume.certifications)
-            ? loadedResume.certifications
-            : [],
+          education: normalizeEducation(loadedResume.education),
+          experience: normalizeExperience(loadedResume.experience),
+          projects: normalizeProjects(loadedResume.projects),
+          skills: normalizeSkills(loadedResume.skills),
+          certifications: normalizeCertifications(loadedResume.certifications),
         });
 
-        setEducationText(formatArrayField(loadedResume.education));
-        setExperienceText(formatArrayField(loadedResume.experience));
-        setProjectsText(formatArrayField(loadedResume.projects));
-        setSkillsText(formatArrayField(loadedResume.skills));
-        setCertificationsText(formatArrayField(loadedResume.certifications));
+        setSkillsText(normalizeSkills(loadedResume.skills).join("\n"));
       } catch (error) {
         console.error("Failed to load resume:", error);
 
@@ -201,10 +157,43 @@ export default function EditResumePage() {
     };
   }, [resumeId, router]);
 
-  const updateField = (field: keyof ResumeForm, value: string) => {
+  const updateField = (
+    field: Exclude<keyof ResumeForm, SectionKey | "skills">,
+    value: string,
+  ) => {
     setForm((currentForm) => ({
       ...currentForm,
       [field]: value,
+    }));
+  };
+
+  const addItem = <K extends SectionKey>(
+    section: K,
+    item: ResumeSections[K][number],
+  ) => {
+    setForm((currentForm) => ({
+      ...currentForm,
+      [section]: [...currentForm[section], item],
+    }));
+  };
+
+  const updateItem = <K extends SectionKey>(
+    section: K,
+    id: string,
+    changes: Partial<ResumeSections[K][number]>,
+  ) => {
+    setForm((currentForm) => ({
+      ...currentForm,
+      [section]: currentForm[section].map((item) =>
+        item.id === id ? { ...item, ...changes } : item,
+      ),
+    }));
+  };
+
+  const removeItem = (section: SectionKey, id: string) => {
+    setForm((currentForm) => ({
+      ...currentForm,
+      [section]: currentForm[section].filter((item) => item.id !== id),
     }));
   };
 
@@ -236,6 +225,25 @@ export default function EditResumePage() {
       return;
     }
 
+    const hasInvalidLink = (items: Array<{ link: string }>) =>
+      items.some(({ link }) => link.trim() && !isValidHttpUrl(link.trim()));
+    const linkMessage = "Links must start with http:// or https://.";
+    const newLinkErrors = {
+      projects: hasInvalidLink(form.projects) ? linkMessage : undefined,
+      certifications: hasInvalidLink(form.certifications)
+        ? linkMessage
+        : undefined,
+    };
+
+    setLinkErrors(newLinkErrors);
+
+    if (newLinkErrors.projects || newLinkErrors.certifications) {
+      setIsSaving(false);
+      setIsError(true);
+      setMessage(linkMessage);
+      return;
+    }
+
     try {
       const payload: ResumeForm = {
         ...form,
@@ -245,11 +253,11 @@ export default function EditResumePage() {
         email: form.email.trim(),
         phone: form.phone.trim(),
         summary: form.summary.trim(),
-        education: parseArrayField(educationText),
-        experience: parseArrayField(experienceText),
-        projects: parseArrayField(projectsText),
+        education: form.education.filter(hasItemData),
+        experience: form.experience.filter(hasItemData),
+        projects: form.projects.filter(hasItemData),
         skills: parseArrayField(skillsText),
-        certifications: parseArrayField(certificationsText),
+        certifications: form.certifications.filter(hasItemData),
       };
 
       const response = await fetch(`/api/resumes/${encodeURIComponent(resumeId)}`, {
@@ -409,68 +417,244 @@ export default function EditResumePage() {
             </label>
           </section>
 
-          <section className="grid gap-5 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6 md:grid-cols-2">
-            {[
-              {
-                label: "Education",
-                value: educationText,
-                setter: setEducationText,
-                placeholder: "B.Tech CSE, PW IOI",
-                rows: 4,
-                fullWidth: true,
-              },
-              {
-                label: "Experience",
-                value: experienceText,
-                setter: setExperienceText,
-                placeholder: "Frontend Intern at Company",
-                rows: 6,
-                fullWidth: true,
-              },
-              {
-                label: "Projects",
-                value: projectsText,
-                setter: setProjectsText,
-                placeholder: "Resume Builder, Expense Tracker",
-                rows: 7,
-                fullWidth: true,
-              },
-              {
-                label: "Skills",
-                value: skillsText,
-                setter: setSkillsText,
-                placeholder: "JavaScript, React, Node.js",
-                rows: 3,
-                fullWidth: false,
-              },
-              {
-                label: "Certifications",
-                value: certificationsText,
-                setter: setCertificationsText,
-                placeholder: "UI/UX Design, JavaScript",
-                rows: 3,
-                fullWidth: false,
-              },
-            ].map(({ label, value, setter, placeholder, rows, fullWidth }) => (
-              <label
-                key={label}
-                className={`block ${fullWidth ? "md:col-span-2" : ""}`}
-              >
-                <span className="mb-2 block text-sm font-medium text-zinc-300">
-                  {label}
-                </span>
-                <textarea
-                  rows={rows}
-                  value={value}
-                  onChange={(event) => setter(event.target.value)}
-                  placeholder={placeholder}
-                  className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-zinc-600 focus:border-zinc-400"
-                />
-                <p className="mt-2 text-xs text-zinc-600">
-                  Add each item on a new line.
-                </p>
-              </label>
-            ))}
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+            <SectionHeader
+              eyebrow="Education"
+              title="Academic background"
+              onAdd={() => addItem("education", createEducation())}
+              addLabel="Add education"
+            />
+            <div className="mt-5 space-y-5 empty:hidden">
+              {form.education.map((item, index) => (
+                <EntryCard
+                  key={item.id}
+                  label={`Education ${index + 1}`}
+                  canDelete
+                  onDelete={() => removeItem("education", item.id)}
+                >
+                  <Field
+                    label="Degree or course"
+                    value={item.degree}
+                    placeholder="B.Tech in Computer Science"
+                    onChange={(value) =>
+                      updateItem("education", item.id, { degree: value })
+                    }
+                  />
+                  <Field
+                    label="Institution"
+                    value={item.institution}
+                    placeholder="University or college name"
+                    onChange={(value) =>
+                      updateItem("education", item.id, { institution: value })
+                    }
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field
+                      label="Start year"
+                      value={item.startYear}
+                      placeholder="2025"
+                      inputMode="numeric"
+                      onChange={(value) =>
+                        updateItem("education", item.id, { startYear: value })
+                      }
+                    />
+                    <Field
+                      label="End year"
+                      value={item.endYear}
+                      placeholder="2029"
+                      inputMode="numeric"
+                      onChange={(value) =>
+                        updateItem("education", item.id, { endYear: value })
+                      }
+                    />
+                  </div>
+                </EntryCard>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+            <SectionHeader
+              eyebrow="Experience"
+              title="Work experience"
+              onAdd={() => addItem("experience", createExperience())}
+              addLabel="Add experience"
+            />
+            <div className="mt-5 space-y-5 empty:hidden">
+              {form.experience.map((item, index) => (
+                <EntryCard
+                  key={item.id}
+                  label={`Experience ${index + 1}`}
+                  canDelete
+                  onDelete={() => removeItem("experience", item.id)}
+                >
+                  <Field
+                    label="Role"
+                    value={item.role}
+                    placeholder="Frontend Intern"
+                    onChange={(value) =>
+                      updateItem("experience", item.id, { role: value })
+                    }
+                  />
+                  <Field
+                    label="Company"
+                    value={item.company}
+                    placeholder="Company name"
+                    onChange={(value) =>
+                      updateItem("experience", item.id, { company: value })
+                    }
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field
+                      label="Start date"
+                      value={item.startDate}
+                      placeholder="May 2026"
+                      onChange={(value) =>
+                        updateItem("experience", item.id, { startDate: value })
+                      }
+                    />
+                    <Field
+                      label="End date"
+                      value={item.endDate}
+                      placeholder="Present"
+                      onChange={(value) =>
+                        updateItem("experience", item.id, { endDate: value })
+                      }
+                    />
+                  </div>
+                  <TextAreaField
+                    label="Description"
+                    value={item.description}
+                    placeholder="What you built, tools used and results"
+                    onChange={(value) =>
+                      updateItem("experience", item.id, { description: value })
+                    }
+                  />
+                </EntryCard>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+            <SectionHeader
+              eyebrow="Projects"
+              title="Selected projects"
+              onAdd={() => addItem("projects", createProject())}
+              addLabel="Add project"
+            />
+            <SectionError message={linkErrors.projects} />
+            <div className="mt-5 space-y-5 empty:hidden">
+              {form.projects.map((item, index) => (
+                <EntryCard
+                  key={item.id}
+                  label={`Project ${index + 1}`}
+                  canDelete
+                  onDelete={() => removeItem("projects", item.id)}
+                >
+                  <Field
+                    label="Project name"
+                    value={item.name}
+                    placeholder="Resume Builder"
+                    onChange={(value) =>
+                      updateItem("projects", item.id, { name: value })
+                    }
+                  />
+                  <Field
+                    label="Technologies"
+                    value={item.technologies}
+                    placeholder="React, Node.js, PostgreSQL"
+                    onChange={(value) =>
+                      updateItem("projects", item.id, { technologies: value })
+                    }
+                  />
+                  <Field
+                    label="Project link"
+                    value={item.link}
+                    placeholder="https://"
+                    onChange={(value) =>
+                      updateItem("projects", item.id, { link: value })
+                    }
+                  />
+                  <TextAreaField
+                    label="Description"
+                    value={item.description}
+                    placeholder="What the project does and what you built"
+                    onChange={(value) =>
+                      updateItem("projects", item.id, { description: value })
+                    }
+                  />
+                </EntryCard>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+            <SectionHeader
+              eyebrow="Certifications"
+              title="Certifications"
+              onAdd={() => addItem("certifications", createCertification())}
+              addLabel="Add certification"
+            />
+            <SectionError message={linkErrors.certifications} />
+            <div className="mt-5 space-y-5 empty:hidden">
+              {form.certifications.map((item, index) => (
+                <EntryCard
+                  key={item.id}
+                  label={`Certification ${index + 1}`}
+                  canDelete
+                  onDelete={() => removeItem("certifications", item.id)}
+                >
+                  <Field
+                    label="Certification name"
+                    value={item.name}
+                    placeholder="UI/UX Design"
+                    onChange={(value) =>
+                      updateItem("certifications", item.id, { name: value })
+                    }
+                  />
+                  <Field
+                    label="Issuer"
+                    value={item.issuer}
+                    placeholder="Issuing organization"
+                    onChange={(value) =>
+                      updateItem("certifications", item.id, { issuer: value })
+                    }
+                  />
+                  <Field
+                    label="Year"
+                    value={item.year}
+                    placeholder="2026"
+                    inputMode="numeric"
+                    onChange={(value) =>
+                      updateItem("certifications", item.id, { year: value })
+                    }
+                  />
+                  <Field
+                    label="Credential link"
+                    value={item.link}
+                    placeholder="https://"
+                    onChange={(value) =>
+                      updateItem("certifications", item.id, { link: value })
+                    }
+                  />
+                </EntryCard>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6">
+            <label className="block">
+              <span className="mb-2 block text-sm font-medium text-zinc-300">
+                Skills (one per line)
+              </span>
+              <textarea
+                rows={5}
+                value={skillsText}
+                onChange={(event) => setSkillsText(event.target.value)}
+                placeholder={"JavaScript\nReact\nNode.js"}
+                className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-zinc-600 focus:border-zinc-400"
+              />
+            </label>
           </section>
 
           <div className="flex justify-end gap-3">
