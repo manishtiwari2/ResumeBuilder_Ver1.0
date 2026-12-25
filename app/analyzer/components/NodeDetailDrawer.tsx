@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useId } from "react";
 import { X } from "lucide-react";
 import { GraphNode } from "../utils/analysisToGraph";
 
@@ -13,6 +13,23 @@ export const NodeDetailDrawer: React.FC<NodeDetailDrawerProps> = ({
   onClose,
   selectedNode,
 }) => {
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -22,12 +39,16 @@ export const NodeDetailDrawer: React.FC<NodeDetailDrawerProps> = ({
         onClick={onClose}
       />
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         className="fixed bottom-0 left-0 right-0 z-50 h-[60vh] rounded-t-3xl border-t border-white/[0.08] bg-[#0d0d12]/95 backdrop-blur-2xl shadow-2xl transition-transform lg:bottom-auto lg:left-auto lg:right-5 lg:top-[5%] lg:h-[90vh] lg:w-80 lg:rounded-3xl lg:border lg:border-white/[0.08]"
       >
         <div className="flex items-center justify-between border-b border-white/[0.08] p-5">
-          <h2 className="text-lg font-semibold text-white">Node Detail</h2>
+          <h2 id={titleId} className="text-lg font-semibold text-white">Node Detail</h2>
           <button 
             onClick={onClose}
+            aria-label="Close node detail drawer"
             className="rounded-full p-2 text-zinc-400 transition hover:bg-white/[0.06] hover:text-white"
           >
             <X size={18} />
